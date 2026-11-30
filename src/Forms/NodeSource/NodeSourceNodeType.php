@@ -10,28 +10,32 @@ use RZ\Roadiz\CoreBundle\Entity\NodesSources;
 use RZ\Roadiz\CoreBundle\Entity\NodesToNodes;
 use RZ\Roadiz\CoreBundle\Entity\NodeTypeField;
 use RZ\Roadiz\CoreBundle\EntityHandler\NodeHandler;
-use RZ\Roadiz\CoreBundle\Repository\NotPublishedNodeRepository;
+use RZ\Roadiz\CoreBundle\Repository\NodeRepository;
 use RZ\Roadiz\CoreBundle\Security\Authorization\Voter\NodeVoter;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
-use Symfony\Component\Form\FormInterface;
-use Symfony\Component\Form\FormView;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
+/**
+ * @package RZ\Roadiz\CMS\Forms\NodeSource
+ */
 final class NodeSourceNodeType extends AbstractNodeSourceFieldType
 {
     public function __construct(
         ManagerRegistry $managerRegistry,
-        private readonly NotPublishedNodeRepository $notPublishedNodeRepository,
         private readonly NodeHandler $nodeHandler,
-        private readonly AuthorizationCheckerInterface $authorizationChecker,
+        private readonly AuthorizationCheckerInterface $authorizationChecker
     ) {
         parent::__construct($managerRegistry);
     }
 
+    /**
+     * @param FormBuilderInterface $builder
+     * @param array $options
+     */
     public function buildForm(FormBuilderInterface $builder, array $options): void
     {
         $builder->addEventListener(
@@ -45,6 +49,9 @@ final class NodeSourceNodeType extends AbstractNodeSourceFieldType
         ;
     }
 
+    /**
+     * @param OptionsResolver $resolver
+     */
     public function configureOptions(OptionsResolver $resolver): void
     {
         parent::configureOptions($resolver);
@@ -55,24 +62,20 @@ final class NodeSourceNodeType extends AbstractNodeSourceFieldType
             'class' => Node::class,
             'multiple' => true,
             'property' => 'id',
-            '_locale' => null,
         ]);
-
-        $resolver->addAllowedTypes('_locale', ['string', 'null']);
     }
 
-    public function buildView(FormView $view, FormInterface $form, array $options): void
-    {
-        parent::buildView($view, $form, $options);
-
-        $view->vars['_locale'] = $options['_locale'];
-    }
-
+    /**
+     * {@inheritdoc}
+     */
     public function getBlockPrefix(): string
     {
         return 'nodes';
     }
 
+    /**
+     * @param FormEvent $event
+     */
     public function onPreSetData(FormEvent $event): void
     {
         /** @var NodesSources $nodeSource */
@@ -81,12 +84,19 @@ final class NodeSourceNodeType extends AbstractNodeSourceFieldType
         /** @var NodeTypeField $nodeTypeField */
         $nodeTypeField = $event->getForm()->getConfig()->getOption('nodeTypeField');
 
-        $event->setData($this->notPublishedNodeRepository->findByNodeAndField(
+        /** @var NodeRepository $nodeRepo */
+        $nodeRepo = $this->managerRegistry
+            ->getRepository(Node::class)
+            ->setDisplayingNotPublishedNodes(true);
+        $event->setData($nodeRepo->findByNodeAndField(
             $nodeSource->getNode(),
             $nodeTypeField
         ));
     }
 
+    /**
+     * @param FormEvent $event
+     */
     public function onPostSubmit(FormEvent $event): void
     {
         /** @var NodesSources $nodeSource */
@@ -109,19 +119,19 @@ final class NodeSourceNodeType extends AbstractNodeSourceFieldType
                 /** @var Node|null $tempNode */
                 $tempNode = $manager->find(Node::class, (int) $nodeId);
 
-                if (null !== $tempNode) {
+                if ($tempNode !== null) {
                     // New references must be published or readable nodes, existing ones are kept as is.
                     if (
                         !\in_array($tempNode->getId(), $existingIds, true)
                         && !$tempNode->isPublished()
                         && !$this->authorizationChecker->isGranted(NodeVoter::READ, $tempNode)
                     ) {
-                        throw new AccessDeniedException('Node #'.$nodeId.' cannot be referenced.');
+                        throw new AccessDeniedException('Node #' . $nodeId . ' cannot be referenced.');
                     }
                     $this->nodeHandler->addNodeForField($tempNode, $nodeTypeField, false, $position);
-                    ++$position;
+                    $position++;
                 } else {
-                    throw new \RuntimeException('Node #'.$nodeId.' was not found during relationship creation.');
+                    throw new \RuntimeException('Node #' . $nodeId . ' was not found during relationship creation.');
                 }
             }
         }
