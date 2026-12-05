@@ -8,26 +8,22 @@ use Doctrine\Persistence\ManagerRegistry;
 use RZ\Roadiz\CoreBundle\CustomForm\CustomFormAnswerSerializer;
 use RZ\Roadiz\CoreBundle\Entity\CustomForm;
 use RZ\Roadiz\CoreBundle\Entity\CustomFormAnswer;
-use RZ\Roadiz\CoreBundle\Security\LogTrail;
-use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpFoundation\StreamedResponse;
-use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Serializer\SerializerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
+use Themes\Rozier\RozierApp;
 
-#[AsController]
-final class CustomFormsUtilsController extends AbstractController
+class CustomFormsUtilsController extends RozierApp
 {
     public function __construct(
         private readonly ManagerRegistry $managerRegistry,
         private readonly TranslatorInterface $translator,
         private readonly CustomFormAnswerSerializer $customFormAnswerSerializer,
         private readonly SerializerInterface $serializer,
-        private readonly LogTrail $logTrail,
         private readonly array $csvEncoderOptions,
     ) {
     }
@@ -55,7 +51,7 @@ final class CustomFormsUtilsController extends AbstractController
         $keys = [
             'ip',
             'submitted.date',
-            ...$fields,
+            ...$fields
         ];
 
         $response = new StreamedResponse(function () use ($query, $keys) {
@@ -75,7 +71,7 @@ final class CustomFormsUtilsController extends AbstractController
             'Content-Disposition',
             $response->headers->makeDisposition(
                 ResponseHeaderBag::DISPOSITION_ATTACHMENT,
-                $customForm->getName().'.csv'
+                $customForm->getName() . '.csv'
             )
         );
 
@@ -115,21 +111,21 @@ final class CustomFormsUtilsController extends AbstractController
                 '%name%' => $existingCustomForm->getDisplayName(),
             ]);
 
-            $this->logTrail->publishConfirmMessage($request, $msg, $newCustomForm);
+            $this->publishConfirmMessage($request, $msg, $newCustomForm);
 
             return $this->redirectToRoute(
                 'customFormsEditPage',
                 ['id' => $newCustomForm->getId()]
             );
         } catch (\Exception $e) {
-            $this->logTrail->publishErrorMessage(
+            $this->publishErrorMessage(
                 $request,
                 $this->translator->trans('impossible.duplicate.custom.form.%name%', [
                     '%name%' => $existingCustomForm->getDisplayName(),
                 ]),
                 $newCustomForm
             );
-            $this->logTrail->publishErrorMessage($request, $e->getMessage(), $existingCustomForm);
+            $this->publishErrorMessage($request, $e->getMessage(), $existingCustomForm);
 
             return $this->redirectToRoute(
                 'customFormsEditPage',
