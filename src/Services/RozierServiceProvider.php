@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Themes\Rozier\Services;
 
+use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Persistence\ManagerRegistry;
 use Pimple\Container;
 use Pimple\ServiceProviderInterface;
@@ -96,6 +97,7 @@ use Themes\Rozier\Forms\NodeTypeFieldType;
 use Themes\Rozier\Forms\TranstypeType;
 use Themes\Rozier\RozierServiceRegistry;
 use Themes\Rozier\Serialization\DocumentThumbnailSerializeSubscriber;
+use Themes\Rozier\TwigExtension\RozierExtension;
 use Themes\Rozier\Widgets\TreeWidgetFactory;
 use Twig\Loader\FilesystemLoader;
 
@@ -396,6 +398,11 @@ final class RozierServiceProvider implements ServiceProviderInterface
             $loader->prependPath(dirname(__DIR__) . '/Resources/views', 'Rozier');
             $loader->prependPath(dirname(__DIR__) . '/Resources/views');
             return $loader;
+        });
+
+        $container->extend('twig.extensions', function (ArrayCollection $extensions) {
+            $extensions->add(new RozierExtension());
+            return $extensions;
         });
 
         $container->extend('assetPackages', function (Packages $packages, Container $c) {

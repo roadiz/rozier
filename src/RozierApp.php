@@ -8,6 +8,7 @@ use RZ\Roadiz\Core\Entities\Node;
 use RZ\Roadiz\Core\Entities\Tag;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Themes\Rozier\TwigExtension\RozierExtension;
 use Twig\Error\LoaderError;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
@@ -56,7 +57,7 @@ class RozierApp extends BackendController
         $this->assignation['head']['siteTitle'] = $this->getSettingsBag()->get('site_name') . ' backstage';
         $this->assignation['head']['mapsStyle'] = $this->getSettingsBag()->get('maps_style');
         $this->assignation['head']['mapsLocation'] = $this->getSettingsBag()->get('maps_default_location') ? $this->getSettingsBag()->get('maps_default_location') : null;
-        $this->assignation['head']['mainColor'] = $this->getSettingsBag()->get('main_color');
+        $this->assignation['head']['mainColor'] = RozierExtension::getCssColor($this->getSettingsBag()->get('main_color'));
         $this->assignation['head']['googleClientId'] = $this->getSettingsBag()->get('google_client_id', "");
         $this->assignation['head']['themeName'] = static::$themeName;
         $this->assignation['head']['ajaxToken'] = $this->get('csrfTokenManager')->getToken(static::AJAX_TOKEN_INTENTION);
@@ -92,7 +93,7 @@ class RozierApp extends BackendController
      */
     public function cssAction(Request $request)
     {
-        $this->assignation['mainColor'] = $this->getSettingsBag()->get('main_color');
+        $this->assignation['mainColor'] = RozierExtension::getCssColor($this->getSettingsBag()->get('main_color'));
         $this->assignation['nodeTypes'] = $this->get('nodeTypesBag')->all();
         $this->assignation['tags'] = $this->em()->getRepository(Tag::class)->findBy([
             'color' => ['!=', '#000000'],

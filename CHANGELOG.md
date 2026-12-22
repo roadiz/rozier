@@ -1,3 +1,13 @@
+## [1.7.28](https://github.com/roadiz/rozier/compare/1.7.27...1.7.28) (2026-12-22)
+
+
+### Bug Fixes
+
+* Messages and tooltips show plain text, as well as form errors, field group tabs, drawer labels and map marker names
+* Labels and settings of the JavaScript configuration are escaped for JavaScript, `maps_style` and `maps_default_location` must be valid JSON
+* `main_color`, node-type and tag colors are only printed when they are CSS colors
+* `dashboard_iframe` setting only displays iframes, scripts are dropped
+
 ## [1.7.26](https://github.com/roadiz/rozier/compare/1.7.25...1.7.26) (2024-07-29)
 
 
