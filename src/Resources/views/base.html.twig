@@ -12,10 +12,10 @@
         {# CSS scripts inclusions / Using webpack #}
         {% include '@RoadizRozier/partials/css-inject.html.twig' %}
 
-        {% if main_color %}
+        {% if head.mainColor %}
             <style>
                 :root {
-                    --rz-accent-color: {{ main_color|raw }};
+                    --rz-accent-color: {{ head.mainColor|raw }};
                     --rz-accent-color-lighter: color-mix(in srgb, var(--rz-accent-color) var(--color-light-mix), white);
                     --rz-accent-color-darker: color-mix(in srgb, var(--rz-accent-color) var(--color-darker-mix), black);
                     --rz-accent-color-darkest: color-mix(in srgb, var(--rz-accent-color) var(--color-darkest-mix), black);
@@ -41,10 +41,13 @@
                     {% include '@RoadizRozier/panels/user_panel.html.twig' with {
                         'session' : session,
                         'head' : head,
+                        'rozier_user_actions': rozier_user_actions,
+                        'themeServices':themeServices,
                     } only %}
                 </section>
                 <section class="main-container-section navigation-container-section" id="admin-menu">
                     {% include '@RoadizRozier/panels/admin_menu.html.twig' with {
+                        'themeServices' : themeServices,
                         'backofficeEntries':backofficeEntries,
                     } only %}
                 </section>
@@ -52,7 +55,10 @@
                 <section class="main-container-section navigation-container-section" id="main-trees">
                     <div id="main-trees-overlay"></div>
                     <div id="main-trees-container">
-                        {% include '@RoadizRozier/panels/tree_panel.html.twig' %}
+                        {% include '@RoadizRozier/panels/tree_panel.html.twig' with {
+                            'themeServices': themeServices,
+                            "nodeStatuses":nodeStatuses,
+                        } only %}
                     </div>
                 </section>
                 {% endif %}
@@ -82,21 +88,23 @@
             <document-preview-container></document-preview-container>
             <modal-container></modal-container>
         </div>
+
         <script>
             var temp = {
-                'baseUrl':           '{{ app.request.schemeAndHttpHost }}{{ app.request.basePath }}',
+                'baseUrl':           '{{ head.baseUrl }}',
                 'resourcesUrl':      '{{ asset('', 'Rozier') }}',
-                'ajaxToken':         '{{ csrf_token(constant('Themes\\Rozier\\AjaxControllers\\AbstractAjaxController::AJAX_TOKEN_INTENTION')) }}',
-                'mainColor':         '{{ main_color }}',
+                'ajaxToken':         '{{ head.ajaxToken }}',
+                'mainColor':         '{{ head.mainColor }}',
                 'mapsStyle':         {% if head.mapsStyle %}{{ head.mapsStyle|raw }}{% else %}[]{% endif %},
                 'leafletMapTileUrl': '{{ bags.settings.get('leaflet_map_tile_url')|default('https://{s}.tile.osm.org/{z}/{x}/{y}.png') }}',
+                'googleClientId':    '{{ head.googleClientId }}',
                 'defaultMapLocation': (function (json) {
                     try {
                         return JSON.parse(json);
                     } catch (e) {
                         return null;
                     }
-                })('{{ bags.settings.get('maps_default_location')|default('null')|escape('js') }}'),
+                })('{{ head.mapsLocation|default('null')|escape('js') }}'),
                 'messages': {
                     'login':                  '{{ 'login'|trans|trim|escape('js') }}',
                     'sessionExpireTitle':     '{{ 'session.expire.title'|trans|trim|escape('js') }}',
@@ -142,7 +150,7 @@
                         'portrait': '{{ 'blanchetteEditor.portrait'|trans|trim|escape('js') }}',
                     },
                     'dropzone' : {
-                        'maxFilesize':                  {{ rozier.maxFilesize ?? '0' }},
+                        'maxFilesize':                  {{ themeServices.maxFilesize ?? '0' }},
                         'dictDefaultMessage':           "{{ 'drop.files.here.to.upload.or.click.to.open.your.explorer'|trans|trim|escape('js') }}",
                         'dictFallbackMessage':          "{{ 'your.browser.does.not.support.dragndrop.file.uploads'|trans|trim|escape('js') }}",
                         'dictFallbackText':             "{{ 'please.use.the.fallback.form.below.to.upload.your.files.like.in.the.olden.days'|trans|trim|escape('js') }}",
@@ -186,6 +194,7 @@
                     'nodeAjaxEdit' :              '{{ path('adminHomePage') }}/ajax/node/edit/%nodeId%',
                     'tagAjaxEdit' :               '{{ path('adminHomePage') }}/ajax/tag/edit/%tagId%',
                     'folderAjaxEdit' :            '{{ path('adminHomePage') }}/ajax/folder/edit/%folderId%',
+                    'nodeTypesFieldAjaxEdit':     '{{ path('adminHomePage') }}/ajax/node-types/fields/edit/%nodeTypeFieldId%',
                     'nodeTypesFieldAjaxList':     '{{ path('adminHomePage') }}/ajax/node-types/fields/list',
                     'customFormsFieldAjaxEdit':   '{{ path('adminHomePage') }}/ajax/custom-forms/fields/edit/%customFormFieldId%',
                     'documentsUploadPage' :       '{{ path('documentsUploadPage', {_format: 'json'}) }}',
@@ -208,7 +217,7 @@
                     'providerAjaxExplorer' :      '{{ path('providerAjaxExplorerPage') }}',
                     'providerAjaxByArray' :       '{{ path('providerAjaxByArray') }}',
                     'customFormsAjaxExplorer' :   '{{ path('customFormsAjaxExplorerPage') }}',
-                    'searchAjax':                 '{{ path('searchAjax') }}',
+                    'searchNodesSourcesAjax':     '{{ path('searchNodesSourcesAjax') }}',
                     'nodesStatusesAjax' :         '{{ path('nodesStatusesAjax') }}',
                     'nodesTreeAjax' :             '{{ path('nodesTreeAjax') }}',
                     'tagsTreeAjax' :              '{{ path('tagsTreeAjax') }}',
@@ -223,7 +232,7 @@
 
             var RozierRoot = temp;
         </script>
-        {% if app.debug %}
+        {% if head.devMode %}
             <script src="{{ asset('vendor/vue.js', 'Rozier') }}"></script>
             <script src="{{ asset('vendor/vuex.js', 'Rozier') }}"></script>
             <script src="{{ asset('vendor/jquery.js', 'Rozier') }}"></script>
