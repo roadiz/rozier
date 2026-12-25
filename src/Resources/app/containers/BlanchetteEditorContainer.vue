@@ -240,10 +240,9 @@
                     this.data = cropper.getData()
                     this.canvasData = cropper.getCanvasData()
                     this.cropBoxData = cropper.getCropBoxData()
-                    // JPEG has no transparency
-                    this.url = cropper.getCroppedCanvas(type === 'image/jpeg' ? {
+                    this.url = cropper.getCroppedCanvas(type === 'image/png' ? null : {
                         fillColor: '#fff'
-                    } : {}).toDataURL(type)
+                    }).toDataURL(type)
 
                     this.cropped = true
                     this.stop()

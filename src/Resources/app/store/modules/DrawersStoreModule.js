@@ -47,40 +47,6 @@ import * as DrawerApi from '../../api/DrawerApi'
 import EntityAwareFactory from '../../factories/EntityAwareFactory'
 
 /**
- * Drawer items known only by their ID: they keep the current value in the form
- * until their data is loaded, and when the server does not return them.
- *
- * @param {Array} ids
- * @returns {Array}
- */
-export function createPlaceholders(ids) {
-    return (ids || []).filter(Boolean).map((id) => ({
-        id,
-        classname: '',
-        displayable: `#${id}`,
-        isPlaceholder: true,
-    }))
-}
-
-/**
- * Replace placeholders with loaded items, matched by ID. Current items are kept
- * as they are: user may have removed, moved or added some during the request.
- *
- * @param {Array} currentItems
- * @param {Array} loadedItems
- * @returns {Array}
- */
-export function fillPlaceholders(currentItems, loadedItems) {
-    return currentItems.map((item) => {
-        if (!item.isPlaceholder) {
-            return item
-        }
-
-        return loadedItems.find((loadedItem) => String(loadedItem.id) === String(item.id)) || item
-    })
-}
-
-/**
  * State
  *
  * list: [{
@@ -118,19 +84,16 @@ const actions = {
         commit(DRAWERS_REMOVE_INSTANCE, { drawerToRemove })
     },
     drawersInitData({ commit }, { drawer, entity, ids, filters, maxLength, minLength }) {
-        commit(DRAWERS_INIT_DATA_REQUEST, { drawer, entity, ids, filters, maxLength, minLength })
+        commit(DRAWERS_INIT_DATA_REQUEST, { drawer, entity, ids, filters })
 
         // If no initial ids provided no need to use the api
         if (!ids || ids.length === 0 || !entity) {
-            commit(DRAWERS_INIT_DATA_REQUEST_EMPTY, { drawer })
+            commit(DRAWERS_INIT_DATA_REQUEST_EMPTY, { drawer, maxLength, minLength })
         } else {
             // If ids provided, fetch data and fill the Drawer
             DrawerApi.getItemsByIds(entity, ids, filters)
                 .then((result) => {
-                    if (!result || !Array.isArray(result.items)) {
-                        throw new Error('Drawer items could not be loaded')
-                    }
-                    commit(DRAWERS_INIT_DATA_REQUEST_SUCCESS, { drawer, result })
+                    commit(DRAWERS_INIT_DATA_REQUEST_SUCCESS, { drawer, result, maxLength, minLength })
                 })
                 .catch((error) => {
                     commit(DRAWERS_INIT_DATA_REQUEST_FAILED, { drawer, error })
@@ -242,17 +205,16 @@ const mutations = {
     [EXPLORER_CLOSE](state) {
         state = disableActiveDrawer(state)
     },
-    [DRAWERS_INIT_DATA_REQUEST_SUCCESS](state, { drawer, result }) {
+    [DRAWERS_INIT_DATA_REQUEST_SUCCESS](state, { drawer, result, maxLength, minLength }) {
         drawer.isLoading = false
-        drawer.items = fillPlaceholders(drawer.items, result.items)
+        drawer.items = result.items
         drawer.trans = result.trans
-    },
-    [DRAWERS_INIT_DATA_REQUEST](state, { drawer, entity, ids, filters, maxLength, minLength }) {
-        drawer.isLoading = true
-        drawer.items = createPlaceholders(ids)
         drawer.maxLength = maxLength
         drawer.minLength = minLength
-        drawer.acceptMore = drawer.items.length < maxLength
+        drawer.acceptMore = result.items.length < maxLength
+    },
+    [DRAWERS_INIT_DATA_REQUEST](state, { drawer, entity, filters }) {
+        drawer.isLoading = true
         drawer.entity = entity
         drawer.filters = filters
         drawer.currentListingView = EntityAwareFactory.getListingView(entity)
@@ -261,8 +223,11 @@ const mutations = {
         drawer.isLoading = false
         drawer.errorMessage = error.message
     },
-    [DRAWERS_INIT_DATA_REQUEST_EMPTY](state, { drawer }) {
+    [DRAWERS_INIT_DATA_REQUEST_EMPTY](state, { drawer, maxLength, minLength }) {
         drawer.isLoading = false
+        drawer.acceptMore = true
+        drawer.maxLength = maxLength
+        drawer.minLength = minLength
     },
     [KEYBOARD_EVENT_ESCAPE](state) {
         state = disableActiveDrawer(state)
